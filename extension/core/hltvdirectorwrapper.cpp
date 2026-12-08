@@ -8,7 +8,7 @@ void HLTVDirectorWrapper::SetPVSEntity(int index)
 	static int offset = -1;
 	if (offset == -1 && !g_pGameConf->GetOffset("CHLTVDirector::m_iPVSEntity", &offset))
 	{
-		smutils->LogError(myself, "Failed to get CHLTVDirector::m_iPVSEntity offset.");
+		ReportGamedataFailure("Offsets", "CHLTVDirector::m_iPVSEntity", "server", "layout binding is missing");
 		return;
 	}
 
@@ -20,7 +20,7 @@ void HLTVDirectorWrapper::SetPVSOrigin(Vector pos)
 	static int offset = -1;
 	if (offset == -1 && !g_pGameConf->GetOffset("CHLTVDirector::m_vPVSOrigin", &offset))
 	{
-		smutils->LogError(myself, "Failed to get CHLTVDirector::m_vPVSOrigin offset.");
+		ReportGamedataFailure("Offsets", "CHLTVDirector::m_vPVSOrigin", "server", "layout binding is missing");
 		return;
 	}
 
@@ -33,7 +33,7 @@ void HLTVDirectorWrapper::SetNextThinkTick(int tick)
 	static int offset = -1;
 	if (offset == -1 && !g_pGameConf->GetOffset("CHLTVDirector::m_nNextShotTick", &offset))
 	{
-		smutils->LogError(myself, "Failed to get CHLTVDirector::m_nNextShotTick offset.");
+		ReportGamedataFailure("Offsets", "CHLTVDirector::m_nNextShotTick", "server", "layout binding is missing");
 		return;
 	}
 

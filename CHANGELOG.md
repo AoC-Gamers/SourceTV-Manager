@@ -17,6 +17,9 @@
 - La impresión a espectadores valida el receptor y restaura el idioma previo
   del relay y el destino de traducción después de formatear.
 
+- **Diagnóstico.** La consola identifica la clave de gamedata y la causa cuando
+  un hook o una función de SourceTV queda indisponible.
+
 - **Grabación.** Una operación anidada que reemplaza la sesión invalida las
   acciones pendientes sobre la sesión anterior, incluso con el mismo nombre
   de archivo. Una parada interna sin archivo abierto conserva el inicio y

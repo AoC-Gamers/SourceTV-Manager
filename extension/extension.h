@@ -157,6 +157,8 @@ extern SourceTVManager g_STVManager;
 extern IBinTools *bintools;
 extern ISDKTools *sdktools;
 extern IGameConfig *g_pGameConf;
+void ReportGamedataFailure(const char *section, const char *key, const char *library, const char *reason);
+bool ResolveGamedataSignature(const char *key, void **address);
 
 extern IServer *iserver;
 extern CGlobalVars *gpGlobals;

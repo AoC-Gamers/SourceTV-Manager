@@ -277,13 +277,20 @@ bool CForwardManager::InstallRecordingDetours()
 		return true;
 
 	return sourcetv::recording::InstallHooks(m_RecordingDetours, [](std::size_t index) {
+		const char *key = index == 0 ? "CHLTVDemoRecorder::StartRecording" : "CHLTVDemoRecorder::StopRecording";
+		void *address = nullptr;
+		if (!ResolveGamedataSignature(key, &address))
+			return static_cast<CDetour *>(nullptr);
 		CDetour *hook;
 		if (index == 0) {
-			hook = DETOUR_CREATE_MEMBER(DetourHLTVStartRecording, "CHLTVDemoRecorder::StartRecording")
+			hook = DETOUR_CREATE_MEMBER(DetourHLTVStartRecording, address)
 		} else {
-			hook = DETOUR_CREATE_MEMBER(DetourHLTVStopRecording, "CHLTVDemoRecorder::StopRecording")
+			hook = DETOUR_CREATE_MEMBER(DetourHLTVStopRecording, address)
 		}
-		return sourcetv::recording::EnableRecordingHook(hook);
+		auto *enabled = sourcetv::recording::EnableRecordingHook(hook);
+		if (!enabled)
+			ReportGamedataFailure("Signatures", key, "engine", "could not enable detour; managed recording is unavailable");
+		return enabled;
 	}, [](CDetour *hook) { hook->Destroy(); });
 }
 #endif

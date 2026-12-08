@@ -51,7 +51,7 @@ void CCommonHooks::Init()
 	int offset = -1;
 	if (!g_pGameConf->GetOffset("CBaseClient::ExecuteStringCommand", &offset) || offset == -1)
 	{
-		smutils->LogError(myself, "Failed to get CBaseClient::ExecuteStringCommand offset.");
+		ReportGamedataFailure("Offsets", "CBaseClient::ExecuteStringCommand", "engine", "slot is missing or invalid");
 	}
 	else
 	{

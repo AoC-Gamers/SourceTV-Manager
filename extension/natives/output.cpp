@@ -60,7 +60,7 @@ void SetupNativeCalls()
 	int offset = -1;
 	if (!g_pGameConf->GetOffset("CBaseServer::BroadcastPrintf", &offset) || offset == -1)
 	{
-		smutils->LogError(myself, "Failed to get CBaseServer::BroadcastPrintf offset.");
+		ReportGamedataFailure("Offsets", "CBaseServer::BroadcastPrintf", "engine", "slot is missing or invalid");
 	}
 	else
 	{
@@ -71,7 +71,7 @@ void SetupNativeCalls()
 	offset = -1;
 	if (!g_pGameConf->GetOffset("CBaseClient::FireGameEvent", &offset) || offset == -1)
 	{
-		smutils->LogError(myself, "Failed to get CBaseClient::FireGameEvent offset.");
+		ReportGamedataFailure("Offsets", "CBaseClient::FireGameEvent", "engine", "slot is missing or invalid");
 	}
 	else
 	{

@@ -35,6 +35,9 @@
 #include "hooks/forwards.h"
 #include "natives/natives.h"
 
+#include <set>
+#include <string>
+
 IHLTVDirector *hltvdirector = nullptr;
 void *host_client = nullptr;
 HLTVServerWrapper *hltvserver = nullptr;
@@ -47,6 +50,39 @@ IBinTools *bintools = nullptr;
 ISDKTools *sdktools = nullptr;
 IServer *iserver = nullptr;
 IGameConfig *g_pGameConf = nullptr;
+
+namespace {
+std::set<std::pair<std::string, std::string>> reportedGamedataFailures;
+}
+
+void ReportGamedataFailure(const char *section, const char *key, const char *library, const char *reason)
+{
+#ifdef WIN32
+	constexpr char platform[] = "windows";
+#else
+	constexpr char platform[] = "linux";
+#endif
+	if (!reportedGamedataFailures.emplace(section, key).second)
+		return;
+	char message[384];
+	snprintf(message, sizeof(message), "sourcetvmanager.games.txt %s \"%s\" [%s, %s]: %s",
+		section, key, platform, library, reason);
+	META_CONPRINTF("[SourceTV-Manager] %s\n", message);
+	smutils->LogError(myself, "%s", message);
+}
+
+bool ResolveGamedataSignature(const char *key, void **address)
+{
+	if (!g_pGameConf->GetMemSig(key, address)) {
+		ReportGamedataFailure("Signatures", key, "engine", "signature is missing from the loaded gamedata");
+		return false;
+	}
+	if (!*address) {
+		ReportGamedataFailure("Signatures", key, "engine", "configured selector did not match the binary");
+		return false;
+	}
+	return true;
+}
 
 #if SOURCE_ENGINE == SE_CSGO
 SH_DECL_HOOK1_void(IHLTVDirector, AddHLTVServer, SH_NOATTRIB, 0, IHLTVServer *);
@@ -73,12 +109,17 @@ bool SourceTVManager::SDK_OnLoad(char *error, size_t maxlength, bool late)
 	sharesys->AddDependency(myself, "bintools.ext", true, true);
 	sharesys->AddDependency(myself, "sdktools.ext", true, true);
 
-	char conf_error[255];
+	reportedGamedataFailures.clear();
+	char conf_error[255]{};
 	if (!gameconfs->LoadGameConfigFile("sourcetvmanager.games", &g_pGameConf, conf_error, sizeof(conf_error)))
 	{
+		const char *reason = conf_error[0] ? conf_error : "SourceMod rejected the file";
+		META_CONPRINTF("[SourceTV-Manager] Could not load gamedata/sourcetvmanager.games.txt: %s\n", reason);
 		if (error)
-		{
-			snprintf(error, maxlength, "Could not read sourcetvmanager.games: %s", conf_error);
+			snprintf(error, maxlength, "Could not load gamedata/sourcetvmanager.games.txt: %s", reason);
+		if (g_pGameConf) {
+			gameconfs->CloseGameConfigFile(g_pGameConf);
+			g_pGameConf = nullptr;
 		}
 		return false;
 	}
@@ -87,7 +128,7 @@ bool SourceTVManager::SDK_OnLoad(char *error, size_t maxlength, bool late)
 	// This is used to fix a null pointer crash when executing fake commands on bots.
 	if (!g_pGameConf->GetAddress("host_client", &host_client) || !host_client)
 	{
-		smutils->LogError(myself, "Failed to find host_client pointer. Server might crash when executing commands on SourceTV bot.");
+		ReportGamedataFailure("Addresses", "host_client", "engine", "could not resolve the address; status redirection is unavailable");
 	}
 
 	g_HLTVServers.InitHooks();

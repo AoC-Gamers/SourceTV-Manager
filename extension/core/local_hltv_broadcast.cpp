@@ -25,7 +25,7 @@ void SetupLocalHltvBroadcast()
 		serverBase = sourcetv::abi::HltvServerBase::FromOffset(8);
 #endif
 	if (!serverBase)
-		smutils->LogError(myself, "Missing or invalid IServer_from_CHLTVServer; local events and chat hooks are unavailable.");
+		ReportGamedataFailure("Offsets", "IServer_from_CHLTVServer", "engine", "layout binding is missing or invalid; local events and chat hooks are unavailable");
 }
 
 void ShutdownLocalHltvBroadcast()
@@ -57,10 +57,8 @@ bool BroadcastEventLocal(IHLTVServer* server, IGameEvent* event, bool reliable)
 
 	if (!localBroadcast) {
 		void* address = nullptr;
-		if (!g_pGameConf->GetMemSig("CHLTVServer::BroadcastEventLocal", &address) || !address) {
-			smutils->LogError(myself, "Failed to resolve CHLTVServer::BroadcastEventLocal.");
+		if (!ResolveGamedataSignature("CHLTVServer::BroadcastEventLocal", &address))
 			return false;
-		}
 
 		PassInfo pass[2]{};
 		pass[0].flags = PASSFLAG_BYVAL;
@@ -70,8 +68,10 @@ bool BroadcastEventLocal(IHLTVServer* server, IGameEvent* event, bool reliable)
 		pass[1].type = PassType_Basic;
 		pass[1].size = sizeof(bool);
 		localBroadcast = bintools->CreateCall(address, CallConv_ThisCall, nullptr, pass, 2);
-		if (!localBroadcast)
+		if (!localBroadcast) {
+			ReportGamedataFailure("Signatures", "CHLTVServer::BroadcastEventLocal", "engine", "could not create the BinTools call wrapper");
 			return false;
+		}
 	}
 
 	auto arguments = sourcetv::abi::LocalEventArguments(receiver, event, reliable);

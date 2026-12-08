@@ -80,7 +80,7 @@ void CForwardManager::Init()
 	int offset = -1;
 	if (!g_pGameConf->GetOffset("CHLTVServer::ConnectClient", &offset) || offset < 0)
 	{
-		smutils->LogError(myself, "Failed to get CHLTVServer::ConnectClient offset.");
+		ReportGamedataFailure("Offsets", "CHLTVServer::ConnectClient", "engine", "slot is missing or invalid");
 	}
 	else
 	{
@@ -90,7 +90,7 @@ void CForwardManager::Init()
 
 	if (!g_pGameConf->GetOffset("CHLTVServer::RejectConnection", &offset) || offset < 0)
 	{
-		smutils->LogError(myself, "Failed to get CHLTVServer::RejectConnection offset.");
+		ReportGamedataFailure("Offsets", "CHLTVServer::RejectConnection", "engine", "slot is missing or invalid");
 	}
 	else
 	{
@@ -100,7 +100,7 @@ void CForwardManager::Init()
 
 	if (!g_pGameConf->GetOffset("CHLTVServer::GetChallengeType", &offset) || offset < 0)
 	{
-		smutils->LogError(myself, "Failed to get CHLTVServer::GetChallengeType offset.");
+		ReportGamedataFailure("Offsets", "CHLTVServer::GetChallengeType", "engine", "slot is missing or invalid");
 	}
 	else
 	{
@@ -110,7 +110,7 @@ void CForwardManager::Init()
 
 	if (!g_pGameConf->GetOffset("CBaseClient::ActivatePlayer", &offset) || offset < 0)
 	{
-		smutils->LogError(myself, "Failed to get CBaseClient::ActivatePlayer offset.");
+		ReportGamedataFailure("Offsets", "CBaseClient::ActivatePlayer", "engine", "slot is missing or invalid");
 	}
 	else
 	{
@@ -121,7 +121,7 @@ void CForwardManager::Init()
 #ifndef WIN32
 	if (!g_pGameConf->GetOffset("CBaseClient::Disconnect", &offset) || offset < 0)
 	{
-		smutils->LogError(myself, "Failed to get CBaseClient::Disconnect offset.");
+		ReportGamedataFailure("Offsets", "CBaseClient::Disconnect", "engine", "slot is missing or invalid");
 	}
 	else
 	{
@@ -571,7 +571,11 @@ void CForwardManager::CreateBroadcastLocalChatDetour()
 	if (m_bBroadcastLocalChatDetoured || !HltvServerBaseBinding())
 		return;
 
-	m_DBroadcastLocalChat = DETOUR_CREATE_MEMBER(DetourHLTVServer_BroadcastLocalChat, "CHLTVServer::BroadcastLocalChat");
+	constexpr char key[] = "CHLTVServer::BroadcastLocalChat";
+	void *address = nullptr;
+	if (!ResolveGamedataSignature(key, &address))
+		return;
+	m_DBroadcastLocalChat = DETOUR_CREATE_MEMBER(DetourHLTVServer_BroadcastLocalChat, address);
 
 	if (m_DBroadcastLocalChat != nullptr)
 	{
@@ -579,7 +583,7 @@ void CForwardManager::CreateBroadcastLocalChatDetour()
 		m_bBroadcastLocalChatDetoured = true;
 		return;
 	}
-	smutils->LogError(myself, "CHLTVServer::BroadcastLocalChat detour could not be initialized.");
+	ReportGamedataFailure("Signatures", key, "engine", "could not create detour; spectator chat hooks are unavailable");
 }
 
 void CForwardManager::RemoveBroadcastLocalChatDetour()

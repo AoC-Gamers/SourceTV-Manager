@@ -268,7 +268,7 @@ void HLTVServerWrapper::HandleClientPrintf(IClient *pClient, const char* buf)
 	static int offset = -1;
 	if (!g_pGameConf->GetOffset("CBaseClient::m_NetChannel", &offset) || offset == -1)
 	{
-		smutils->LogError(myself, "Failed to find CBaseClient::m_NetChannel offset. Can't print to demo console.");
+		ReportGamedataFailure("Offsets", "CBaseClient::m_NetChannel", "engine", "layout binding is missing or invalid; demo console output is unavailable");
 		return;
 	}
 
@@ -301,7 +301,7 @@ void HLTVServerWrapperManager::InitHooks()
 	}
 	else
 	{
-		smutils->LogError(myself, "Failed to find CHLTVServer::Shutdown offset.");
+		ReportGamedataFailure("Offsets", "CHLTVServer::Shutdown", "engine", "slot is missing or invalid");
 	}
 
 #if SOURCE_ENGINE != SE_CSGO
@@ -313,7 +313,7 @@ void HLTVServerWrapperManager::InitHooks()
 	}
 	else
 	{
-		smutils->LogError(myself, "Failed to find CGameClient::ClientPrintf offset. Won't catch \"status\" console output.");
+		ReportGamedataFailure("Offsets", "CGameClient::ClientPrintf", "engine", "slot is missing or invalid; status redirection is unavailable");
 	}
 #endif // !WIN32
 
@@ -321,7 +321,7 @@ void HLTVServerWrapperManager::InitHooks()
 	{
 		if (offset < 0 || offset >= FAKE_VTBL_LENGTH)
 		{
-			smutils->LogError(myself, "CNetChan::SendNetMsg offset is outside the fake vtable.");
+			ReportGamedataFailure("Offsets", "CNetChan::SendNetMsg", "engine", "slot is outside the fake vtable");
 		}
 		else
 		{
@@ -339,7 +339,7 @@ void HLTVServerWrapperManager::InitHooks()
 	}
 	else
 	{
-		smutils->LogError(myself, "Failed to find CNetChan::SendNetMsg offset. Can't print to demo console.");
+		ReportGamedataFailure("Offsets", "CNetChan::SendNetMsg", "engine", "slot is missing; demo console output is unavailable");
 	}
 #endif
 }
@@ -478,10 +478,10 @@ IDemoRecorder *HLTVServerWrapperManager::GetDemoRecorderPtr(IHLTVServer *hltv)
 	static int offset = -1;
 	if (offset == -1)
 	{
-		void *addr;
-		if (!g_pGameConf->GetAddress("CHLTVServer::m_DemoRecorder", &addr))
+		void *addr = nullptr;
+		if (!g_pGameConf->GetAddress("CHLTVServer::m_DemoRecorder", &addr) || !addr)
 		{
-			smutils->LogError(myself, "Failed to get CHLTVServer::m_DemoRecorder offset.");
+			ReportGamedataFailure("Addresses", "CHLTVServer::m_DemoRecorder", "engine", "could not resolve the recorder displacement; check its signature and offsets");
 			return nullptr;
 		}
 
